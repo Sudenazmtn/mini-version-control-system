@@ -32,6 +32,7 @@ public final class UndoCommand implements Command {
                 context.out().println("Nothing to undo.");
                 return;
             }
+            repo.save(); // a later step may fail; the files on disk already match this one
             context.out().println("Undone. " + CommandSupport.describeHead(repo));
         }
     }

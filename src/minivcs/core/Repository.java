@@ -211,7 +211,7 @@ public final class Repository {
     /**
      * Records the marked files as a new version on the current branch. The new tree starts as a
      * copy of HEAD's tree, so unchanged files keep pointing at their existing blobs.
-     * O(F) for F tracked files.
+     * O(F log F) for F tracked files: computing the id sorts the file names.
      */
     public Commit commit(String message, String author) {
         if (refs.isDetached())
