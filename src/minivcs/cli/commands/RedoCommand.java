@@ -32,6 +32,7 @@ public final class RedoCommand implements Command {
                 context.out().println("Nothing to redo.");
                 return;
             }
+            repo.save(); // a later step may fail; the files on disk already match this one
             context.out().println("Redone. " + CommandSupport.describeHead(repo));
         }
     }
