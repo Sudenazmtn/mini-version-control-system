@@ -1,5 +1,7 @@
 package minivcs.cli.commands;
 
+import java.io.File;
+
 import minivcs.cli.Arguments;
 import minivcs.cli.UsageException;
 import minivcs.core.Commit;
@@ -15,6 +17,28 @@ final class CommandSupport {
         String where = repo.isDetached() ? "HEAD detached" : "On branch " + repo.currentBranch();
         String id = repo.headCommitId();
         return id == null ? where + ", no versions yet." : where + " at " + Commit.shortId(id) + ".";
+    }
+
+    /** File names as the repository stores them: '/' between folders, no "./" and no '/' at the end. */
+    static String path(String typed) {
+        String path = typed.replace(File.separatorChar, '/');
+        while (path.startsWith("./") && path.length() > 2) path = path.substring(2);
+        while (path.endsWith("/") && path.length() > 1) path = path.substring(0, path.length() - 1);
+        return path;
+    }
+
+    static String[] paths(String[] typed) {
+        String[] paths = new String[typed.length];
+        for (int i = 0; i < typed.length; i++) paths[i] = path(typed[i]);
+        return paths;
+    }
+
+    /** A line without its line break, for printing. */
+    static String withoutLineBreak(String line) {
+        int end = line.length();
+        if (end > 0 && line.charAt(end - 1) == '\n') end--;
+        if (end > 0 && line.charAt(end - 1) == '\r') end--;
+        return line.substring(0, end);
     }
 
     /** The optional step count of undo/redo: a whole number of at least 1, default 1. */

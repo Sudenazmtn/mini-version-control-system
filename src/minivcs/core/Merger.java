@@ -11,9 +11,11 @@ import minivcs.ds.StringSet;
  *
  * <p>Each file is compared in three versions: base (the closest common ancestor), ours and
  * theirs. If only one side changed it, that side wins; if both made the same change, it is kept.
- * If both changed it differently, a line-level merge ({@link Merge3}) is tried, and if the two
- * sides touched the same lines the {@link ConflictResolver} decides. Since nothing is written
- * here, an aborted merge leaves the repository exactly as it was.
+ * If both changed it differently, the file is merged line by line ({@link Merge3}), and the
+ * {@link ConflictResolver} decides only the parts that both sides changed. If one side deleted the
+ * file or both created it, there is nothing to merge line by line and the resolver chooses one
+ * whole version. Since nothing is written here, an aborted merge leaves the repository exactly as
+ * it was.
  *
  * <p>O(F) comparisons of blob ids for F files, plus the cost of the line-level merges.
  */
@@ -32,7 +34,16 @@ final class Merger {
         }
     }
 
-    private Merger() {
+    private final ObjectStore store;
+    private final ConflictResolver resolver;
+    private final String theirBranch;
+    private final HashTable<String> newBlobs = new HashTable<>();
+    private int conflictsResolved;
+
+    private Merger(ObjectStore store, ConflictResolver resolver, String theirBranch) {
+        this.store = store;
+        this.resolver = resolver;
+        this.theirBranch = theirBranch;
     }
 
     /**
@@ -48,8 +59,7 @@ final class Merger {
         for (String name : theirs.tree().keys()) names.add(name);
 
         HashTable<String> merged = new HashTable<>();
-        HashTable<String> newBlobs = new HashTable<>();
-        int conflictsResolved = 0;
+        Merger merger = new Merger(store, resolver, theirBranch);
         for (String name : names.sorted()) {
             String baseBlob = baseTree.get(name);
             String ourBlob = ours.blobOf(name);
@@ -60,39 +70,31 @@ final class Merger {
             else if (Objects.equals(ourBlob, baseBlob)) result = theirBlob;
             else if (Objects.equals(theirBlob, baseBlob)) result = ourBlob;
             else {
-                result = mergeLines(store, baseBlob, ourBlob, theirBlob, newBlobs);
-                if (result == null) {
-                    conflictsResolved++;
-                    result = askUser(store, resolver, name, ourBlob, theirBlob, theirBranch);
-                }
+                result = merger.combine(name, baseBlob, ourBlob, theirBlob);
             }
             if (result != null) merged.put(name, result);
         }
-        return new Plan(merged, newBlobs, conflictsResolved);
+        return new Plan(merged, merger.newBlobs, merger.conflictsResolved);
     }
 
-    /** Line-level merge of a file both sides edited; null when it cannot be done automatically. */
-    private static String mergeLines(ObjectStore store, String baseBlob, String ourBlob, String theirBlob,
-                                     HashTable<String> newBlobs) {
-        if (baseBlob == null || ourBlob == null || theirBlob == null) return null;
-        String text = Merge3.merge(store.blob(baseBlob), store.blob(ourBlob), store.blob(theirBlob));
-        if (text == null) return null;
+    /** The blob id (null = deleted) of a file that both sides changed in different ways. */
+    private String combine(String name, String baseBlob, String ourBlob, String theirBlob) {
+        if (baseBlob == null || ourBlob == null || theirBlob == null) {
+            String ours = ourBlob == null ? null : store.blob(ourBlob);
+            String theirs = theirBlob == null ? null : store.blob(theirBlob);
+            return keepOurs(name, ours, theirs) ? ourBlob : theirBlob;
+        }
+        String text = Merge3.merge(store.blob(baseBlob), store.blob(ourBlob), store.blob(theirBlob),
+                (ours, theirs) -> keepOurs(name, ours, theirs) ? ours : theirs);
         String id = ObjectStore.blobIdOf(text);
         newBlobs.put(id, text);
         return id;
     }
 
-    private static String askUser(ObjectStore store, ConflictResolver resolver, String name, String ourBlob,
-                                  String theirBlob, String theirBranch) {
-        String ours = ourBlob == null ? null : store.blob(ourBlob);
-        String theirs = theirBlob == null ? null : store.blob(theirBlob);
-        switch (resolver.choose(name, ours, theirs, theirBranch)) {
-            case OURS:
-                return ourBlob;
-            case THEIRS:
-                return theirBlob;
-            default:
-                throw new VcsException("Merge aborted. Nothing was changed.");
-        }
+    private boolean keepOurs(String name, String ours, String theirs) {
+        ConflictResolver.Choice choice = resolver.choose(name, ours, theirs, theirBranch);
+        if (choice == ConflictResolver.Choice.ABORT) throw new VcsException("Merge aborted. Nothing was changed.");
+        conflictsResolved++;
+        return choice == ConflictResolver.Choice.OURS;
     }
 }

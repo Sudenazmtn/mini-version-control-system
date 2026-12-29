@@ -43,7 +43,7 @@ public final class MergeResult {
         return commitId;
     }
 
-    /** Number of files the user had to choose a version for. */
+    /** Number of conflicts the user had to decide. One file can have several. */
     public int conflictsResolved() {
         return conflictsResolved;
     }

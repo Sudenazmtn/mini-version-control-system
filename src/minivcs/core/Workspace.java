@@ -25,11 +25,15 @@ final class Workspace {
         return new File(root, Repository.METADATA_DIR);
     }
 
-    /** Only visible files directly in the repository folder can be tracked. */
+    /**
+     * Files are named by their path from the repository folder, with '/' between folders. Hidden
+     * names and paths that leave the folder (such as "../x" or "/x") are refused.
+     */
     static void requireTrackableName(String name) {
-        if (name.isEmpty() || name.startsWith(".") || name.indexOf('/') >= 0 || name.indexOf('\\') >= 0)
-            throw new VcsException("Cannot track '" + name
-                    + "': only visible files directly in the repository folder can be tracked.");
+        for (String part : name.split("/", -1))
+            if (part.isEmpty() || part.startsWith(".") || part.indexOf('\\') >= 0)
+                throw new VcsException("Cannot track '" + name
+                        + "': only visible files inside the repository folder can be tracked.");
     }
 
     boolean exists(String name) {
@@ -46,28 +50,61 @@ final class Workspace {
 
     void write(String name, String content) {
         try {
+            File parent = file(name).getParentFile();
+            if (!parent.isDirectory() && !parent.mkdirs()) throw new IOException("cannot create folder " + parent);
             Files.write(file(name).toPath(), content.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new UncheckedIOException("cannot write " + name, e);
         }
     }
 
+    /** Deletes a file, and the folders that become empty because of it. */
     void delete(String name) {
         File file = file(name);
         if (file.exists() && !file.delete())
             throw new UncheckedIOException("cannot delete " + name, new IOException(file.getPath()));
+        String folder = parentOf(name);
+        while (folder != null && isEmptyDirectory(file(folder)) && file(folder).delete()) folder = parentOf(folder);
     }
 
-    /** Visible regular files in the folder, alphabetically. */
+    /** "a/b/c.txt" gives "a/b"; a name without a folder gives null. */
+    static String parentOf(String name) {
+        int slash = name.lastIndexOf('/');
+        return slash < 0 ? null : name.substring(0, slash);
+    }
+
+    private static boolean isEmptyDirectory(File directory) {
+        String[] content = directory.list();
+        return content != null && content.length == 0;
+    }
+
+    /** Visible regular files in the folder and all its subfolders, alphabetically. */
     String[] fileNames() {
-        String[] all = root.list();
-        DynArray<String> visible = new DynArray<>();
-        if (all != null)
-            for (String name : all)
-                if (!name.startsWith(".") && file(name).isFile()) visible.add(name);
-        String[] names = visible.toArray(new String[visible.size()]);
+        return filesUnder("");
+    }
+
+    /** Visible files inside {@code directory}, or null if there is no such directory. */
+    String[] fileNamesIn(String directory) {
+        return file(directory).isDirectory() ? filesUnder(directory + "/") : null;
+    }
+
+    private String[] filesUnder(String prefix) {
+        DynArray<String> found = new DynArray<>();
+        collect(prefix, found);
+        String[] names = found.toArray(new String[found.size()]);
         Sorter.sort(names);
         return names;
+    }
+
+    private void collect(String prefix, DynArray<String> found) {
+        String[] entries = file(prefix).list();
+        if (entries == null) return;
+        for (String entry : entries) {
+            if (entry.startsWith(".")) continue;
+            File file = file(prefix + entry);
+            if (file.isFile()) found.add(prefix + entry);
+            else if (file.isDirectory() && !Files.isSymbolicLink(file.toPath())) collect(prefix + entry + "/", found);
+        }
     }
 
     private File file(String name) {

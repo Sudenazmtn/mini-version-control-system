@@ -77,8 +77,10 @@ public final class Main {
         stream.println("usage: " + PROGRAM + " <command> [arguments]");
         stream.println();
         stream.println("commands:");
-        for (Command command : registry.all())
-            stream.println(String.format("  %-40s %s", usageLine(command), command.summary()));
+        for (Command command : registry.all()) {
+            stream.println("  " + usageLine(command));
+            stream.println("        " + command.summary());
+        }
     }
 
     private static String usageLine(Command command) {

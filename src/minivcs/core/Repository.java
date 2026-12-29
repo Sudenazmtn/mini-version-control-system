@@ -48,6 +48,23 @@ public final class Repository {
         return true;
     }
 
+    /**
+     * Creates a repository in {@code root} from a saved state file of another one, and writes the
+     * files of its current version. Returns false if there already is a repository.
+     */
+    public static boolean initFrom(File root, File savedState) {
+        Workspace workspace = new Workspace(root);
+        if (RepositoryStore.exists(workspace)) return false;
+        if (!savedState.isFile()) throw new VcsException("No such file: " + savedState);
+        Repository repo = RepositoryStore.load(workspace, savedState);
+        HashTable<String> empty = new HashTable<>();
+        StatusReport files = new StatusReport();
+        for (String name : workspace.fileNames()) files.addUntracked(name);
+        repo.switchWorkingArea(empty, repo.headTree(), files);
+        repo.save();
+        return true;
+    }
+
     /** Loads the repository in {@code root}, checking that no recorded version was altered. */
     public static Repository open(File root) {
         Workspace workspace = new Workspace(root);
@@ -84,7 +101,7 @@ public final class Repository {
         return refs.tipOf(branch);
     }
 
-    /** A version by its full id or a unique prefix of at least 4 characters. */
+    /** A version by its full id, a unique prefix of at least 4 characters, or a branch name. */
     public Commit findCommit(String idOrPrefix) {
         return store.requireCommit(resolveVersion(idOrPrefix));
     }
@@ -113,27 +130,39 @@ public final class Repository {
     }
 
     /**
-     * The history from {@code from} (null = HEAD) back to the first version, following the first
-     * parent of each version. Empty before the first version. O(length of the history).
+     * The history from {@code from} (null = HEAD) back to the first version: every ancestor, also
+     * the ones that came in with a merge, newest generation first. Empty before the first version.
+     * O(H log H) for H ancestors.
      */
     public Commit[] history(String from) {
         String id = from == null ? refs.headCommitId() : resolveVersion(from);
-        DynArray<Commit> chain = new DynArray<>();
-        while (id != null) {
-            Commit commit = store.requireCommit(id);
-            chain.add(commit);
-            id = commit.parentCount() > 0 ? commit.parent(0) : null;
+        if (id == null) return new Commit[0];
+        return newestFirst(Ancestry.ancestorsOf(store, id).sorted());
+    }
+
+    /** The part of {@link #history(String)} that the filter accepts. */
+    public Commit[] history(String from, HistoryFilter filter) {
+        DynArray<Commit> kept = new DynArray<>();
+        for (Commit commit : history(from)) {
+            Commit parent = commit.parentCount() == 0 ? null : store.requireCommit(commit.parent(0));
+            if (filter.accepts(commit, parent)) kept.add(commit);
         }
-        return chain.toArray(new Commit[chain.size()]);
+        return kept.toArray(new Commit[kept.size()]);
+    }
+
+    /** Every line of a file in a version (null = HEAD) with the version that introduced it. */
+    public BlameLine[] blame(String version, String fileName) {
+        String id = version == null ? refs.headCommitId() : resolveVersion(version);
+        if (id == null) throw new VcsException("No versions recorded yet.");
+        Commit commit = store.requireCommit(id);
+        if (commit.blobOf(fileName) == null)
+            throw new VcsException("No file '" + fileName + "' in version " + commit.shortId() + ".");
+        return Blame.blame(store, commit, fileName);
     }
 
     /** Every recorded version on every branch, newest generation first. O(V log V). */
     public Commit[] allCommits() {
-        String[] ids = store.commitIds();
-        Commit[] commits = new Commit[ids.length];
-        for (int i = 0; i < ids.length; i++) commits[i] = store.commit(ids[i]);
-        Sorter.sort(commits, Repository::newestFirst);
-        return commits;
+        return newestFirst(store.commitIds());
     }
 
     /** Is version {@code ancestor} an ancestor of version {@code descendant}? Ids or prefixes. */
@@ -166,12 +195,14 @@ public final class Repository {
 
     /**
      * Marks files for the next version. A tracked file that was deleted is marked for removal.
+     * The name of a folder means every visible file in it and every tracked file deleted from it.
      * All names are checked before anything is marked.
      *
      * @return the names that were marked; the others already match HEAD
      */
-    public String[] add(String... fileNames) {
+    public String[] add(String... names) {
         HashTable<String> head = headTree();
+        String[] fileNames = expandFolders(names, head);
         for (String name : fileNames) {
             Workspace.requireTrackableName(name);
             if (!workspace.exists(name) && !head.containsKey(name))
@@ -225,6 +256,7 @@ public final class Repository {
             if (index.isDeletion(name)) tree.remove(name);
             else tree.put(name, index.entryOf(name));
         }
+        requireNoFolderClash(tree);
         String parentId = refs.headCommitId();
         String[] parents = parentId == null ? new String[0] : new String[] { parentId };
         int generation = parentId == null ? 0 : store.requireCommit(parentId).generation() + 1;
@@ -312,6 +344,7 @@ public final class Repository {
         String baseId = Ancestry.closestCommonAncestor(store, oursId, theirsId);
         Commit base = baseId == null ? null : store.requireCommit(baseId);
         Merger.Plan plan = Merger.plan(store, base, ours, theirs, branch, resolver);
+        requireNoFolderClash(plan.tree);
         requireNoOverwrite(plan.tree, status);
 
         // Everything is decided: from here on the repository changes.
@@ -371,7 +404,9 @@ public final class Repository {
 
     // -------------------------------------------------------------------------------- helpers
 
+    /** The version a branch name, a full id or a unique prefix stands for. */
     private String resolveVersion(String idOrPrefix) {
+        if (refs.hasBranch(idOrPrefix)) return refs.tipOf(idOrPrefix);
         String id = store.resolveCommit(idOrPrefix);
         if (id == null) throw new VcsException("Unknown version: " + idOrPrefix);
         return id;
@@ -409,10 +444,54 @@ public final class Repository {
             throw new VcsException("You have unrecorded changes. Record or discard them first.");
     }
 
+    /**
+     * An untracked file is in the way if the new tree has a file with the same name, a folder with
+     * that name, or a file where the folder of the untracked file is.
+     */
     private static void requireNoOverwrite(HashTable<String> newTree, StatusReport status) {
         for (String name : newTree.keys())
-            if (status.isUntracked(name))
-                throw new VcsException("Untracked file would be overwritten: " + name + ". Move or record it first.");
+            for (String path = name; path != null; path = Workspace.parentOf(path))
+                if (status.isUntracked(path)) throw untrackedInTheWay(path);
+        for (String untracked : status.untracked())
+            for (String path = Workspace.parentOf(untracked); path != null; path = Workspace.parentOf(path))
+                if (newTree.containsKey(path)) throw untrackedInTheWay(untracked);
+    }
+
+    private static VcsException untrackedInTheWay(String name) {
+        return new VcsException("Untracked file would be overwritten: " + name + ". Move or record it first.");
+    }
+
+    /** A version cannot have a file and a folder with the same name, because a disk cannot. */
+    private static void requireNoFolderClash(HashTable<String> tree) {
+        for (String name : tree.keys())
+            for (String path = Workspace.parentOf(name); path != null; path = Workspace.parentOf(path))
+                if (tree.containsKey(path))
+                    throw new VcsException("'" + path + "' cannot be both a file and a folder. Nothing was changed.");
+    }
+
+    /** Replaces the name of a folder with the names of the files in it. */
+    private String[] expandFolders(String[] names, HashTable<String> head) {
+        StringSet expanded = new StringSet();
+        for (String name : names) {
+            boolean everything = name.equals(".");
+            if (!everything) Workspace.requireTrackableName(name);
+            String[] inFolder = everything ? workspace.fileNames() : workspace.fileNamesIn(name);
+            boolean found = false;
+            if (inFolder != null)
+                for (String file : inFolder) {
+                    expanded.add(file);
+                    found = true;
+                }
+            if (inFolder != null || !workspace.exists(name))
+                for (String tracked : head.keys())
+                    if ((everything || tracked.equals(name) || tracked.startsWith(name + "/"))
+                            && !workspace.exists(tracked)) {
+                        expanded.add(tracked);
+                        found = true;
+                    }
+            if (!found && !everything) expanded.add(name);
+        }
+        return expanded.sorted();
     }
 
     /**
@@ -429,7 +508,14 @@ public final class Repository {
                 workspace.write(name, store.blob(to.get(name)));
     }
 
-    private static int newestFirst(Commit a, Commit b) {
+    private Commit[] newestFirst(String[] ids) {
+        Commit[] commits = new Commit[ids.length];
+        for (int i = 0; i < ids.length; i++) commits[i] = store.requireCommit(ids[i]);
+        Sorter.sort(commits, Repository::compareNewestFirst);
+        return commits;
+    }
+
+    private static int compareNewestFirst(Commit a, Commit b) {
         if (a.generation() != b.generation()) return Integer.compare(b.generation(), a.generation());
         if (a.timestamp() != b.timestamp()) return Long.compare(b.timestamp(), a.timestamp());
         return a.id().compareTo(b.id());

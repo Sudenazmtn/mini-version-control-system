@@ -1,5 +1,7 @@
 package minivcs.cli.commands;
 
+import java.io.File;
+
 import minivcs.cli.Arguments;
 import minivcs.cli.Command;
 import minivcs.cli.CommandContext;
@@ -15,7 +17,7 @@ public final class AddCommand implements Command {
 
     @Override
     public String usage() {
-        return "<file>...";
+        return "<file or folder>...";
     }
 
     @Override
@@ -25,9 +27,14 @@ public final class AddCommand implements Command {
 
     @Override
     public void execute(CommandContext context, Arguments args) {
-        String[] files = args.requireAtLeastOne("a file name");
-        StringSet marked = StringSet.of(context.repository().add(files));
-        for (String file : files)
-            context.out().println(marked.contains(file) ? "Marked " + file : "No changes to record in " + file);
+        String[] names = CommandSupport.paths(args.requireAtLeastOne("a file name"));
+        String[] added = context.repository().add(names);
+        StringSet marked = StringSet.of(added);
+        for (String file : added) context.out().println("Marked " + file);
+        for (String name : names) {
+            boolean folder = name.equals(".") || new File(context.workingDirectory(), name).isDirectory();
+            if (!marked.contains(name) && !(folder && added.length > 0))
+                context.out().println("No changes to record in " + name);
+        }
     }
 }
