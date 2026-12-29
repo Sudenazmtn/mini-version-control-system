@@ -1,0 +1,100 @@
+minivcs-state 1
+HEAD	main	-
+REF	main	4b1d4b80a7841520bc1fbca31751d6fd4d03e714
+REF	vegan	c19a7407a09bc490a4fcc0a2fa070f56fb277fcd
+BLOB	564128302add37a3277e58ec9d0dae7dcdf27df7	Our recipes\n
+BLOB	4e57cffd71f68ae16595fb5de44c1959334e4957	pasta\ntomato\nbasil\nsalt\n
+BLOB	cc7d86b75ce198a02ed0312043aeff5a2600d435	flour\nmilk\neggs\nsugar\nbutter\n
+BLOB	379871ce2ba2735d4947db47eac3438c6db232a3	flour\nmilk\neggs\nhoney\nbutter\n
+BLOB	505f69467699af96b610837e26ef774c54697eff	pasta\ntomato\nsalt\n
+BLOB	ea35116b3d36b63299401ddd907f45e3d9ac1d1f	strawberries\nflour\nmilk\neggs\nsugar\nbutter\n
+BLOB	b429bde6f133f1fc646d906381105d4f3bbfdbe0	strawberries\nflour\noat milk\neggs\nhoney\nbutter\n
+BLOB	3a48ebbacfbbd82d71d42db15bfbf866fa6f2f1e	strawberries\nflour\nsoy milk\neggs\nhoney\nmargarine\n
+BLOB	99b4a8caae3e58c3037346f6259cde27d5606774	strawberries\nflour\nmilk\neggs\nhoney\nbutter\n
+COMMIT	dc9f582aaded3821f92809858dd5005f011b9798	3	1798539832885	8ad59d8567b0d72d8ae0dfba23438075fec31a98,7485f50d9cf0fd1834e3755f206567e03878ff71	Sudenaz	Merge branch 'summer' into main
+TREE	dc9f582aaded3821f92809858dd5005f011b9798	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	dc9f582aaded3821f92809858dd5005f011b9798	recipes/cake.txt	99b4a8caae3e58c3037346f6259cde27d5606774
+TREE	dc9f582aaded3821f92809858dd5005f011b9798	recipes/pasta.txt	4e57cffd71f68ae16595fb5de44c1959334e4957
+COMMIT	c19a7407a09bc490a4fcc0a2fa070f56fb277fcd	4	1798539833460	dc9f582aaded3821f92809858dd5005f011b9798	Sudenaz	Vegan cake
+TREE	c19a7407a09bc490a4fcc0a2fa070f56fb277fcd	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	c19a7407a09bc490a4fcc0a2fa070f56fb277fcd	recipes/cake.txt	3a48ebbacfbbd82d71d42db15bfbf866fa6f2f1e
+TREE	c19a7407a09bc490a4fcc0a2fa070f56fb277fcd	recipes/pasta.txt	4e57cffd71f68ae16595fb5de44c1959334e4957
+COMMIT	7485f50d9cf0fd1834e3755f206567e03878ff71	2	1798539832696	7bfc6f9c43faba3381ba07fd52b77928edadeb4e	Melike	Summer versions
+TREE	7485f50d9cf0fd1834e3755f206567e03878ff71	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	7485f50d9cf0fd1834e3755f206567e03878ff71	recipes/cake.txt	ea35116b3d36b63299401ddd907f45e3d9ac1d1f
+TREE	7485f50d9cf0fd1834e3755f206567e03878ff71	recipes/pasta.txt	4e57cffd71f68ae16595fb5de44c1959334e4957
+COMMIT	b2197c11e61cd5eead98c4242a4119225f0f8fa9	0	1798539832065		Sudenaz	First recipes
+TREE	b2197c11e61cd5eead98c4242a4119225f0f8fa9	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	b2197c11e61cd5eead98c4242a4119225f0f8fa9	recipes/cake.txt	cc7d86b75ce198a02ed0312043aeff5a2600d435
+COMMIT	4b1d4b80a7841520bc1fbca31751d6fd4d03e714	4	1798539833212	dc9f582aaded3821f92809858dd5005f011b9798	Melike	Oat milk
+TREE	4b1d4b80a7841520bc1fbca31751d6fd4d03e714	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	4b1d4b80a7841520bc1fbca31751d6fd4d03e714	recipes/cake.txt	b429bde6f133f1fc646d906381105d4f3bbfdbe0
+TREE	4b1d4b80a7841520bc1fbca31751d6fd4d03e714	recipes/pasta.txt	4e57cffd71f68ae16595fb5de44c1959334e4957
+COMMIT	7bfc6f9c43faba3381ba07fd52b77928edadeb4e	1	1798539832226	b2197c11e61cd5eead98c4242a4119225f0f8fa9	Melike	Add pasta
+TREE	7bfc6f9c43faba3381ba07fd52b77928edadeb4e	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	7bfc6f9c43faba3381ba07fd52b77928edadeb4e	recipes/cake.txt	cc7d86b75ce198a02ed0312043aeff5a2600d435
+TREE	7bfc6f9c43faba3381ba07fd52b77928edadeb4e	recipes/pasta.txt	505f69467699af96b610837e26ef774c54697eff
+COMMIT	8ad59d8567b0d72d8ae0dfba23438075fec31a98	2	1798539832463	7bfc6f9c43faba3381ba07fd52b77928edadeb4e	Sudenaz	Use honey
+TREE	8ad59d8567b0d72d8ae0dfba23438075fec31a98	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+TREE	8ad59d8567b0d72d8ae0dfba23438075fec31a98	recipes/cake.txt	379871ce2ba2735d4947db47eac3438c6db232a3
+TREE	8ad59d8567b0d72d8ae0dfba23438075fec31a98	recipes/pasta.txt	505f69467699af96b610837e26ef774c54697eff
+UNDO	u	0	main	-
+UNDO	u	0	main	-
+UNDO_INDEX	u	1	readme.txt	564128302add37a3277e58ec9d0dae7dcdf27df7
+UNDO_INDEX	u	1	recipes/cake.txt	cc7d86b75ce198a02ed0312043aeff5a2600d435
+UNDO	u	0	main	-
+UNDO_REF	u	2	main	b2197c11e61cd5eead98c4242a4119225f0f8fa9
+UNDO	u	0	main	-
+UNDO_REF	u	3	main	b2197c11e61cd5eead98c4242a4119225f0f8fa9
+UNDO_INDEX	u	3	recipes/pasta.txt	505f69467699af96b610837e26ef774c54697eff
+UNDO	u	0	main	-
+UNDO_REF	u	4	main	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO	u	0	main	-
+UNDO_REF	u	5	main	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO_REF	u	5	summer	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO	u	0	main	-
+UNDO_REF	u	6	main	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO_REF	u	6	summer	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO_INDEX	u	6	recipes/cake.txt	379871ce2ba2735d4947db47eac3438c6db232a3
+UNDO	u	1	main	-
+UNDO_REF	u	7	main	8ad59d8567b0d72d8ae0dfba23438075fec31a98
+UNDO_REF	u	7	summer	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO	u	0	summer	-
+UNDO_REF	u	8	main	8ad59d8567b0d72d8ae0dfba23438075fec31a98
+UNDO_REF	u	8	summer	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO	u	0	summer	-
+UNDO_REF	u	9	main	8ad59d8567b0d72d8ae0dfba23438075fec31a98
+UNDO_REF	u	9	summer	7bfc6f9c43faba3381ba07fd52b77928edadeb4e
+UNDO_INDEX	u	9	recipes/cake.txt	ea35116b3d36b63299401ddd907f45e3d9ac1d1f
+UNDO_INDEX	u	9	recipes/pasta.txt	4e57cffd71f68ae16595fb5de44c1959334e4957
+UNDO	u	1	summer	-
+UNDO_REF	u	10	main	8ad59d8567b0d72d8ae0dfba23438075fec31a98
+UNDO_REF	u	10	summer	7485f50d9cf0fd1834e3755f206567e03878ff71
+UNDO	u	1	main	-
+UNDO_REF	u	11	main	8ad59d8567b0d72d8ae0dfba23438075fec31a98
+UNDO_REF	u	11	summer	7485f50d9cf0fd1834e3755f206567e03878ff71
+UNDO	u	0	main	-
+UNDO_REF	u	12	main	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO_REF	u	12	summer	7485f50d9cf0fd1834e3755f206567e03878ff71
+UNDO	u	0	main	-
+UNDO_REF	u	13	main	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO	u	0	main	-
+UNDO_REF	u	14	main	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO_REF	u	14	vegan	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO	u	0	main	-
+UNDO_REF	u	15	main	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO_REF	u	15	vegan	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO_INDEX	u	15	recipes/cake.txt	b429bde6f133f1fc646d906381105d4f3bbfdbe0
+UNDO	u	1	main	-
+UNDO_REF	u	16	main	4b1d4b80a7841520bc1fbca31751d6fd4d03e714
+UNDO_REF	u	16	vegan	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO	u	0	vegan	-
+UNDO_REF	u	17	main	4b1d4b80a7841520bc1fbca31751d6fd4d03e714
+UNDO_REF	u	17	vegan	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO	u	0	vegan	-
+UNDO_REF	u	18	main	4b1d4b80a7841520bc1fbca31751d6fd4d03e714
+UNDO_REF	u	18	vegan	dc9f582aaded3821f92809858dd5005f011b9798
+UNDO_INDEX	u	18	recipes/cake.txt	3a48ebbacfbbd82d71d42db15bfbf866fa6f2f1e
+UNDO	u	1	vegan	-
+UNDO_REF	u	19	main	4b1d4b80a7841520bc1fbca31751d6fd4d03e714
+UNDO_REF	u	19	vegan	c19a7407a09bc490a4fcc0a2fa070f56fb277fcd

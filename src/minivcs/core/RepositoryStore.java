@@ -119,7 +119,12 @@ final class RepositoryStore {
     }
 
     static Repository load(Workspace workspace) {
-        String[] lines = read(stateFile(workspace)).split("\n", -1);
+        return load(workspace, stateFile(workspace));
+    }
+
+    /** Loads the state from {@code source}, for a repository that will live in {@code workspace}. */
+    static Repository load(Workspace workspace, File source) {
+        String[] lines = read(source).split("\n", -1);
         if (!lines[0].equals(HEADER)) throw damaged("unknown file format");
 
         ObjectStore store = new ObjectStore();
@@ -156,6 +161,7 @@ final class RepositoryStore {
                         commitRecords.add(f);
                         break;
                     case "TREE":
+                        Workspace.requireTrackableName(unescape(f[2]));
                         treeFor(trees, f[1]).put(unescape(f[2]), f[3]);
                         break;
                     case "INDEX":

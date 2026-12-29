@@ -7,7 +7,7 @@ import java.io.UncheckedIOException;
 
 import minivcs.core.ConflictResolver;
 
-/** Shows both versions of a conflicting file and asks the user which one to keep. */
+/** Shows both versions of a conflict and asks the user which one to keep. */
 final class ConsoleConflictResolver implements ConflictResolver {
     private static final int MAX_ATTEMPTS = 3;
 
@@ -23,7 +23,7 @@ final class ConsoleConflictResolver implements ConflictResolver {
 
     @Override
     public Choice choose(String fileName, String ours, String theirs, String theirBranch) {
-        out.println("CONFLICT in " + fileName + ": both branches changed it.");
+        out.println("CONFLICT in " + fileName + ": both branches changed the same part.");
         printVersion("ours (current branch)", ours);
         printVersion("theirs (" + theirBranch + ")", theirs);
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -48,7 +48,8 @@ final class ConsoleConflictResolver implements ConflictResolver {
     private void printVersion(String label, String content) {
         out.println("----- " + label + " -----");
         if (content == null) out.println("(file deleted)");
-        else if (content.isEmpty() || content.endsWith("\n")) out.print(content);
+        else if (content.isEmpty()) out.println("(no lines)");
+        else if (content.endsWith("\n")) out.print(content);
         else out.println(content);
     }
 

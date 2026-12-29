@@ -25,7 +25,7 @@ public final class UnstageCommand implements Command {
 
     @Override
     public void execute(CommandContext context, Arguments args) {
-        String[] files = args.requireAtLeastOne("a file name");
+        String[] files = CommandSupport.paths(args.requireAtLeastOne("a file name"));
         StringSet unmarked = StringSet.of(context.repository().unstage(files));
         for (String file : files)
             context.out().println(unmarked.contains(file) ? "Unmarked " + file : file + " is not marked.");
